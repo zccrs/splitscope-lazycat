@@ -116,7 +116,20 @@ export function streamWs(
 
   const open = () => {
     if (closed) return;
-    const sock = new WebSocket(url);
+    let sock: WebSocket;
+    try {
+      sock = new WebSocket(url);
+    } catch {
+      // 地址非法时 new WebSocket() 会同步抛 DOMException(SyntaxError)，
+      // 而 open() 在 boot 阶段被调用 —— 不吞掉就整个进程退出
+      // （症状：lpk 显示安装成功、service status 显示 splitscope: exited）。
+      // 改为按退避重试，服务其余部分照常可用。
+      setUp(false);
+      if (closed) return;
+      retry = setTimeout(open, delay);
+      delay = Math.min(delay * 2, 30_000);
+      return;
+    }
     let last = Date.now();
     let done = false;
     const watch = setInterval(() => {

@@ -415,10 +415,20 @@ async function boot() {
   } catch (e) {
     console.error('[history] relay cleanup failed:', (e as Error).message);
   }
-  startLive();
-  startHistory();
-  startConnLog();
-  startHealth();
+  // 兜底：启动期各子系统（含 startLive 里同步 new WebSocket）出错不能让整个进程退出。
+  // 以前任一处抛异常就是 service status: splitscope: exited，整个应用打不开。
+  for (const [name, fn] of [
+    ['startLive', startLive],
+    ['startHistory', startHistory],
+    ['startConnLog', startConnLog],
+    ['startHealth', startHealth],
+  ] as [string, () => void][]) {
+    try {
+      fn();
+    } catch (e) {
+      console.error(`[${name}] failed to start:`, (e as Error).message);
+    }
+  }
   setInterval(() => void refreshDevices().catch(() => undefined), 30_000);
   // ask devices their names (mDNS / SSDP); phones answer only when awake, so keep asking
   if (config.discovery) {

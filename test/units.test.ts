@@ -189,17 +189,33 @@ describe('adjustment plan', async () => {
 });
 
 describe('edit access', () => {
-  it('lets the LAN edit, everyone else only look', async () => {
+  it('LazyCat default: any network may edit (access is already behind box login)', async () => {
+    const { canEdit } = await import('../server/access.ts?lazycat-default' as string);
+    expect(canEdit('192.168.1.123')).toBe(true);
+    expect(canEdit('127.0.0.1')).toBe(true);
+    expect(canEdit('::1')).toBe(true);
+    expect(canEdit('10.0.0.20')).toBe(true);
+    expect(canEdit('172.18.0.5')).toBe(true);
+    // IPv6 clients behind the LazyCat reverse proxy must not be locked out
+    expect(canEdit('fc03:1136:38c2:8463:5719:5b1:2d55')).toBe(true);
+    expect(canEdit('')).toBe(true);
+  });
+
+  it('EDIT_NETS_STRICT=1 restores the upstream whitelist behavior', async () => {
     // as if EDIT_NETS=192.168.1.0/24 (read when access.ts loads)
     const { config } = await import('../server/config.ts');
     config.editNets = ['192.168.1.0/24'];
-    const { canEdit } = await import('../server/access.ts');
+    const before = process.env.EDIT_NETS_STRICT;
+    process.env.EDIT_NETS_STRICT = '1';
+    const { canEdit } = await import('../server/access.ts?lazycat-strict' as string);
     expect(canEdit('192.168.1.123')).toBe(true);
     expect(canEdit('127.0.0.1')).toBe(true);
     expect(canEdit('::1')).toBe(true);
     expect(canEdit('10.0.0.20')).toBe(false);
     expect(canEdit('172.18.0.5')).toBe(false);
     expect(canEdit('')).toBe(false);
+    if (before === undefined) delete process.env.EDIT_NETS_STRICT;
+    else process.env.EDIT_NETS_STRICT = before;
   });
 });
 
@@ -224,19 +240,38 @@ describe('rule drafts placement', () => {
 });
 
 describe('write guard', () => {
-  it('refuses changes from outside EDIT_NETS but still serves reads', async () => {
+  const buildApp = async (guard: typeof import('../server/access.ts').guardWrites) => {
     const { Hono } = await import('hono');
-    const { guardWrites } = await import('../server/access.ts');
     const app = new Hono();
-    app.use('/api/*', guardWrites);
+    app.use('/api/*', guard);
     app.get('/api/x', (c) => c.text('read'));
     app.put('/api/x', (c) => c.text('written'));
-    const from = (ip: string) => ({ incoming: { socket: { remoteAddress: ip, remotePort: 1, remoteFamily: 'IPv4' } } });
+    return app;
+  };
+  const from = (ip: string) => ({ incoming: { socket: { remoteAddress: ip, remotePort: 1, remoteFamily: 'IPv4' } } });
+
+  it('LazyCat default: writes allowed from any network, reads always served', async () => {
+    const { guardWrites } = await import('../server/access.ts?guard-default' as string);
+    const app = await buildApp(guardWrites);
+    expect((await app.request('/api/x', {}, from('10.0.0.9'))).status).toBe(200);
+    expect((await app.request('/api/x', { method: 'PUT' }, from('10.0.0.9'))).status).toBe(200);
+    expect((await app.request('/api/x', { method: 'PUT' }, from('::ffff:192.168.1.42'))).status).toBe(200);
+  });
+
+  it('EDIT_NETS_STRICT=1: refuses changes from outside EDIT_NETS but still serves reads', async () => {
+    const { config } = await import('../server/config.ts');
+    config.editNets = ['192.168.1.0/24'];
+    const before = process.env.EDIT_NETS_STRICT;
+    process.env.EDIT_NETS_STRICT = '1';
+    const { guardWrites } = await import('../server/access.ts?guard-strict' as string);
+    const app = await buildApp(guardWrites);
     expect((await app.request('/api/x', {}, from('10.0.0.9'))).status).toBe(200);
     const denied = await app.request('/api/x', { method: 'PUT' }, from('10.0.0.9'));
     expect(denied.status).toBe(403);
     expect(await denied.json()).toMatchObject({ code: 'readonly' });
     expect((await app.request('/api/x', { method: 'PUT' }, from('::ffff:192.168.1.42'))).status).toBe(200);
+    if (before === undefined) delete process.env.EDIT_NETS_STRICT;
+    else process.env.EDIT_NETS_STRICT = before;
   });
 });
 
@@ -249,9 +284,40 @@ describe('config defaults', () => {
     process.env.NODE_REGIONS = 'Tunnel-A=us, Box=JP';
     const { config } = await import('../server/config.ts?defaults' as string);
     expect(config.routerIps).toEqual(['192.168.31.1']);
-    expect(config.editNets).toEqual(['192.168.31.0/24']);
+    // LazyCat: the reverse-proxy network 172.16/12 is always included so the
+    // box's proxy container is never locked out when strict mode is enabled.
+    expect(config.editNets).toEqual(['192.168.31.0/24', '172.16.0.0/12']);
     expect(config.mixedProxy).toBe('http://192.168.31.1:7893');
     expect(config.nodeRegions).toEqual({ 'Tunnel-A': 'US', Box: 'JP' });
+    process.env = before;
+  });
+});
+
+describe('config robustness (LazyCat deploy params)', () => {
+  it('empty / <no value> CLASH_API falls back instead of crashing', async () => {
+    const before = { ...process.env };
+    process.env.CLASH_API = '<no value>';
+    process.env.MIXED_PROXY = '';
+    const { config, mixedProxyUrl } = await import('../server/config.ts?bad-novalue' as string);
+    expect(config.clashApi).toBe('http://127.0.0.1:9090');
+    expect(mixedProxyUrl).toBeInstanceOf(URL);
+    process.env = before;
+  });
+
+  it('protocol-less user input gets http:// prepended', async () => {
+    const before = { ...process.env };
+    process.env.CLASH_API = '192.168.3.1:9991';
+    const { config } = await import('../server/config.ts?bad-noproto' as string);
+    expect(config.clashApi).toBe('http://192.168.3.1:9991');
+    process.env = before;
+  });
+
+  it('garbage MIXED_PROXY never throws at import time', async () => {
+    const before = { ...process.env };
+    process.env.CLASH_API = 'abc';
+    process.env.MIXED_PROXY = '!!!not a url!!!';
+    const { mixedProxyUrl } = await import('../server/config.ts?bad-garbage' as string);
+    expect(mixedProxyUrl).toBeInstanceOf(URL);
     process.env = before;
   });
 });
