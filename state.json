@@ -1,13 +1,13 @@
 {
- "last_seen_upstream": null,
- "last_seen_at": null,
+ "last_seen_upstream": "f8b2f47ebb88675a643c7f1f321695a4a39256bc",
+ "last_seen_at": "2026-12-14T02:26:34Z",
  "last_successful_build": null,
  "last_build_tag": null,
  "last_built_at": null,
  "last_successful_submission": null,
  "last_submission_review_id": null,
  "last_submitted_at": null,
- "last_check_at": null,
- "last_check_ok": null,
- "last_check_result": null
+ "last_check_at": "2026-12-14T02:26:34Z",
+ "last_check_ok": true,
+ "last_check_result": "new-release"
 }
