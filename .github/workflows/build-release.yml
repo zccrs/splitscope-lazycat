@@ -19,6 +19,9 @@ concurrency:
 env:
   UPSTREAM: ${{ inputs.upstream_version }}
   GHCR: ghcr.io/zccrs/splitscope-lazycat
+  # gh CLI prefers the 'upstream' remote when resolving the default repo;
+  # pin it so releases/issues always target OUR repo, never upstream.
+  GH_REPO: zccrs/splitscope-lazycat
 
 jobs:
   build:
