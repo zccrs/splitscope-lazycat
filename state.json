@@ -1,9 +1,9 @@
 {
  "last_seen_upstream": "f8b2f47ebb88675a643c7f1f321695a4a39256bc",
  "last_seen_at": "2026-12-14T02:26:34Z",
- "last_successful_build": null,
- "last_build_tag": null,
- "last_built_at": null,
+ "last_successful_build": "f8b2f47ebb88675a643c7f1f321695a4a39256bc",
+ "last_build_tag": "v0.2.4-lzc.1",
+ "last_built_at": "2026-12-14T02:35:30Z",
  "last_successful_submission": null,
  "last_submission_review_id": null,
  "last_submitted_at": null,
