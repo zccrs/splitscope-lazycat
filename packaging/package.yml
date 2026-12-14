@@ -1,0 +1,19 @@
+package: cloud.lazycat.app.splitscope
+version: __VERSION__
+name: 分流镜
+description: >-
+  看清 OpenClash / mihomo 的每条连接来自哪台设备、属于哪个服务、走了哪条规则和节点，并可用内核真实判定任意域名/App
+  的分流结果。安装时需填写路由器 mihomo API 地址。
+author: Harrywang0117
+license: MIT
+homepage: https://github.com/Harrywang0117/splitscope
+min_os_version: 1.5.0
+locales:
+  zh:
+    name: 分流镜
+    description: OpenClash / mihomo 分流可视化 —— 看清每条连接走了哪条规则和节点（安装时填写路由器 API 地址）
+  en:
+    name: Splitscope
+    description: >-
+      Visualize how OpenClash / mihomo routes every connection (router API
+      address required at install)

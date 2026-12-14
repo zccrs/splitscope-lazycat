@@ -1,0 +1,37 @@
+lzc-sdk-version: '0.1'
+category: tools
+usage: |
+  ## 首次使用
+  在安装配置页填写路由器 mihomo External Controller 地址，例如 http://192.168.3.1:9090。
+
+  ## mDNS / SSDP 设备发现
+  默认启用 mDNS（UDP 5353）与 SSDP（UDP 1900），使用 host 网络发现局域网设备并补全 hostname、model 和 services；也可在安装参数中关闭。
+  MDNS_INTERFACE 默认留空，由操作系统选择组播接口。AP 隔离、禁止组播或跨网段时可能无发现结果，可继续手动维护设备名称。
+
+  ## 编辑与数据
+  保留任意网段编辑能力及原有 /lzcapp/var/splitscope/data 数据目录。编辑会修改路由器 mihomo 配置，请自行保留路由器配置备份。
+  本应用为社区打包，非 mihomo / OpenClash 官方发布。目前无登录鉴权，仅建议在可信内网使用。
+application:
+  subdomain: splitscope
+  background_task: true
+  multi_instance: false
+  routes:
+    - /=http://172.18.0.1:8686/
+services:
+  splitscope:
+    image: __IMAGE__
+    runtime: runc
+    network_mode: host
+    environment:
+      - TZ=Asia/Shanghai
+      - PORT=8686
+      - DATA_DIR=/app/data/cache
+      - STATIC_DATA_DIR=/app/data
+      - WEB_DIR=/app/web
+      - CLASH_API={{ .U.clash_api }}
+      - CLASH_SECRET={{ .U.clash_secret }}
+      - MIXED_PROXY={{ .U.mixed_proxy }}
+      - DISCOVERY={{ .U.discovery }}
+      - MDNS_INTERFACE=
+    binds:
+      - /lzcapp/var/splitscope/data:/app/data/cache

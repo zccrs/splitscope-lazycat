@@ -4,6 +4,8 @@
 
 > A self-hosted companion for OpenClash / mihomo (Clash Meta): enriches every live connection with device, service and provider, and asks the real kernel how any domain, IP or app would be routed. UI in Chinese.
 
+> 📦 **LazyCat microserver packaging**: see [LAZYCAT.md](LAZYCAT.md) for the customization commits, LPK packaging, automation workflows and install instructions. 懒猫微服打包说明见 [LAZYCAT.md](LAZYCAT.md)。
+
 ---
 
 ![实时连接](docs/screenshots/live.png)

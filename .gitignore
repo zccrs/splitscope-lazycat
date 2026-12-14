@@ -7,3 +7,5 @@ data/cache/
 .DS_Store
 deploy.env
 data/demo/
+__pycache__/
+*.pyc

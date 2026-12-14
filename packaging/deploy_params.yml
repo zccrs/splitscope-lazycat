@@ -1,0 +1,71 @@
+# Splitscope（分流镜）安装配置参数
+# 本应用需连接用户自己路由器上的 OpenClash / mihomo API，
+# 而容器无法自动发现路由器，所以连接参数需在安装时填写。
+#
+# ⚠️ 踩过的坑，别改回去：
+#   1. 文件名必须是 lzc-deploy-params.yml（build 时自动改名为 deploy_params.yml）
+#   2. 只有 optional: false 的字段才强制弹配置页；全部 true 会直接跳过
+#   3. 可选字段用户不填时，Go 模板渲染成字面量 "<no value>"，
+#      会让 manifest 出现非法值 → 必须用 `| default "..."` 兜底
+#   4. 参数类型统一用 string，避免 bool/secret 在 environment 里渲染出意外字面量
+
+params:
+  # ==================== 必填（保证弹配置页）====================
+  - id: clash_api
+    type: string
+    name: "mihomo API 地址"
+    description: "路由器上 OpenClash / mihomo 的外部控制地址，必须包含 http:// 和端口。例如 http://192.168.3.1:9090"
+    default_value: "http://192.168.3.1:9090"
+    optional: false
+
+  # ==================== 可选（不填有兜底）====================
+  - id: clash_secret
+    type: string
+    name: "API 密钥 (secret)"
+    description: "OpenClash 的外部控制密钥。路由器配置里 secret 为空时留空即可"
+    default_value: ""
+    optional: true
+
+  - id: mixed_proxy
+    type: string
+    name: "混合代理地址"
+    description: "mihomo 混合代理端口（HTTP + SOCKS5），分流测试经它发起真实连接。填完整地址如 http://192.168.3.1:7893"
+    default_value: "http://192.168.3.1:7893"
+    optional: true
+
+  - id: discovery
+    type: string
+    name: "局域网设备发现"
+    description: "通过 mDNS / SSDP 查询局域网设备名称；1 开启（默认），0 关闭"
+    default_value: "1"
+    optional: true
+
+# ==================== 多语言 ====================
+locales:
+  zh:
+    clash_api:
+      name: "mihomo API 地址"
+      description: "路由器上 OpenClash / mihomo 的外部控制地址，必须包含 http:// 和端口。例如 http://192.168.3.1:9090。在路由器上查看：grep external-controller /etc/openclash/*.yaml"
+    clash_secret:
+      name: "API 密钥 (secret)"
+      description: "OpenClash 的外部控制密钥。路由器配置里 secret 为空时留空即可"
+    mixed_proxy:
+      name: "混合代理地址"
+      description: "mihomo 混合代理端口（HTTP + SOCKS5），分流测试经它发起真实连接。填完整地址如 http://192.168.3.1:7893，留空自动推导"
+    discovery:
+      name: "局域网设备发现"
+      description: "通过 mDNS / SSDP 查询局域网设备名称；1 开启（默认），0 关闭"
+
+  en:
+    clash_api:
+      name: "mihomo API address"
+      description: "External controller address of OpenClash / mihomo on your router, must include http:// and port. Example: http://192.168.3.1:9090"
+    clash_secret:
+      name: "API secret"
+      description: "External controller secret. Leave empty if your router config has no secret"
+    mixed_proxy:
+      name: "Mixed proxy address"
+      description: "mihomo mixed proxy (HTTP + SOCKS5) used by route test, e.g. http://192.168.3.1:7893. Leave empty to derive automatically"
+    discovery:
+      name: "LAN device discovery"
+      description: "Discover device names via mDNS / SSDP. 1 = enabled (default), 0 = disabled"

@@ -1,0 +1,13 @@
+{
+ "app": "splitscope",
+ "github_repo": "zccrs/splitscope-lazycat",
+ "package": "cloud.lazycat.app.splitscope",
+ "upstream_repo": "Harrywang0117/splitscope",
+ "upstream_mode": "commits",
+ "upstream_branch": "main",
+ "base_version": "0.2.4",
+ "store_submission": false,
+ "ghcr_image": "ghcr.io/zccrs/splitscope-lazycat",
+ "lpk_format": "tar",
+ "service_port": 8686
+}
